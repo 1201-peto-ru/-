@@ -1,11 +1,11 @@
 
 /*
  * 表現の自由 - メイン処理
- * 第1版：フロントエンド試作
+ * Supabase動画投稿申請対応版
  */
 
 document.addEventListener("DOMContentLoaded", () => {
-  const videos = window.VISION_VIDEOS || [];
+  "use strict";
 
   const videoGrid = document.getElementById("videoGrid");
   const searchInput = document.getElementById("searchInput");
@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const resultCount = document.getElementById("resultCount");
   const emptyState = document.getElementById("emptyState");
 
+  let videos = [...(window.VISION_VIDEOS || [])];
   let currentCategory = "すべて";
   let currentPage = "home";
   let currentKeyword = "";
@@ -35,18 +36,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function closeModal(id) {
     const modal = document.getElementById(id);
-    if (modal) {
-      modal.classList.add("hidden");
-    }
+    if (modal) modal.classList.add("hidden");
 
     const anyOpen = modalIds.some((modalId) => {
       const item = document.getElementById(modalId);
       return item && !item.classList.contains("hidden");
     });
 
-    if (!anyOpen) {
-      document.body.style.overflow = "";
-    }
+    if (!anyOpen) document.body.style.overflow = "";
   }
 
   function showToast(message) {
@@ -86,11 +83,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    if (currentPage === "popular") {
-      result.reverse();
-    }
-
-    if (currentPage === "new") {
+    if (currentPage === "popular" || currentPage === "new") {
       result.reverse();
     }
 
@@ -99,7 +92,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderVideos() {
     const filtered = getFilteredVideos();
-
     videoGrid.innerHTML = "";
 
     filtered.forEach((video) => {
@@ -136,14 +128,14 @@ document.addEventListener("DOMContentLoaded", () => {
       title.textContent = video.title;
 
       const creator = document.createElement("p");
-      creator.textContent = video.creator;
+      creator.textContent = video.creator || "投稿者";
 
       const views = document.createElement("p");
       views.textContent = video.views || "再生回数未設定";
 
       const category = document.createElement("span");
       category.className = "video-tag";
-      category.textContent = video.category;
+      category.textContent = video.category || "その他";
 
       text.append(title, creator, views, category);
       info.append(avatar, text);
@@ -162,11 +154,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     resultCount.textContent = `${filtered.length}件`;
 
-    if (filtered.length === 0) {
-      emptyState.classList.remove("hidden");
-    } else {
-      emptyState.classList.add("hidden");
-    }
+    emptyState.classList.toggle("hidden", filtered.length !== 0);
   }
 
   function openVideo(id) {
@@ -178,20 +166,19 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("modalDescription").textContent =
       video.description || "動画の説明はありません。";
     document.getElementById("modalMeta").textContent =
-      `${video.creator} ・ ${video.views || "再生回数未設定"}`;
+      `${video.creator || "投稿者"} ・ ${video.views || "再生回数未設定"}`;
 
     const preview = document.getElementById("videoPreview");
     preview.className = `video-preview theme-${video.theme || "purple"}`;
     preview.innerHTML = "";
 
-    const playSymbol = document.createElement("span");
-    playSymbol.textContent = "▶";
+    const symbol = document.createElement("span");
+    symbol.textContent = "▶";
 
     const message = document.createElement("p");
-    message.textContent = "実際の動画再生機能は準備中です";
+    message.textContent = "公開動画の再生機能は次の開発段階で接続します。";
 
-    preview.append(playSymbol, message);
-
+    preview.append(symbol, message);
     showModal("videoModal");
   }
 
@@ -234,13 +221,11 @@ document.addEventListener("DOMContentLoaded", () => {
       `.side-link[data-page="${page}"]`
     );
 
-    if (activeButton) {
-      activeButton.classList.add("active");
-    }
+    if (activeButton) activeButton.classList.add("active");
 
     renderVideos();
 
-    document.querySelector(".content-section").scrollIntoView({
+    document.querySelector(".content-section")?.scrollIntoView({
       behavior: "smooth",
       block: "start"
     });
@@ -250,10 +235,9 @@ document.addEventListener("DOMContentLoaded", () => {
     currentCategory = category;
     currentPage = "home";
 
-    sectionTitle.textContent =
-      category === "すべて"
-        ? "おすすめの動画"
-        : `${category}の動画`;
+    sectionTitle.textContent = category === "すべて"
+      ? "おすすめの動画"
+      : `${category}の動画`;
 
     document.querySelectorAll(".chip").forEach((button) => {
       button.classList.toggle(
@@ -269,6 +253,7 @@ document.addEventListener("DOMContentLoaded", () => {
     currentKeyword = searchInput.value.trim();
     currentPage = "home";
     currentCategory = "すべて";
+
     sectionTitle.textContent = currentKeyword
       ? `「${currentKeyword}」の検索結果`
       : "おすすめの動画";
@@ -281,7 +266,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     renderVideos();
-    document.querySelector(".content-section").scrollIntoView({
+
+    document.querySelector(".content-section")?.scrollIntoView({
       behavior: "smooth",
       block: "start"
     });
@@ -302,9 +288,7 @@ document.addEventListener("DOMContentLoaded", () => {
   searchButton.addEventListener("click", searchVideos);
 
   searchInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      searchVideos();
-    }
+    if (event.key === "Enter") searchVideos();
   });
 
   document.getElementById("loginOpenButton").addEventListener("click", () => {
@@ -324,44 +308,206 @@ document.addEventListener("DOMContentLoaded", () => {
   modalIds.forEach((id) => {
     const modal = document.getElementById(id);
 
+    if (!modal) return;
+
     modal.addEventListener("click", (event) => {
-      if (event.target === modal) {
-        closeModal(id);
-      }
+      if (event.target === modal) closeModal(id);
     });
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      modalIds.forEach(closeModal);
-    }
+    if (event.key === "Escape") modalIds.forEach(closeModal);
   });
 
   document.querySelectorAll("[data-auth-mode]").forEach((button) => {
     button.addEventListener("click", () => {
-      window.VisionAuth.setMode(button.dataset.authMode);
+      window.VisionAuth?.setMode(button.dataset.authMode);
     });
   });
 
   document.getElementById("authForm").addEventListener("submit", (event) => {
-    window.VisionAuth.submit(event);
+    window.VisionAuth?.submit(event);
   });
 
-  document.getElementById("uploadForm").addEventListener("submit", (event) => {
+  /*
+   * Supabaseへの動画申請
+   */
+
+  const uploadForm = document.getElementById("uploadForm");
+  const uploadMessage = document.getElementById("uploadMessage");
+  const uploadButton = uploadForm.querySelector('[type="submit"]');
+
+  function setUploadMessage(message, isError = false) {
+    uploadMessage.textContent = message;
+    uploadMessage.style.color = isError ? "#ff8585" : "";
+  }
+
+  function safeFileName(name) {
+    return name
+      .normalize("NFKC")
+      .replace(/[^a-zA-Z0-9._-]/g, "_")
+      .slice(-100) || "video";
+  }
+
+  uploadForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    const file = document.getElementById("videoFile").files[0];
+    const client = window.supabaseClient;
 
-    if (file && !file.type.startsWith("video/")) {
-      document.getElementById("uploadMessage").textContent =
-        "動画ファイルを選択してください。";
+    if (!client) {
+      setUploadMessage("接続エラーです。ページを再読み込みしてください。", true);
       return;
     }
 
-    document.getElementById("uploadMessage").textContent =
-      "画面の試作版です。申請データは保存・送信されていません。";
+    const {
+      data: sessionData,
+      error: sessionError
+    } = await client.auth.getSession();
 
-    showToast("投稿申請画面の確認ができました。実際の申請機能は未接続です。");
+    if (sessionError || !sessionData.session) {
+      setUploadMessage("動画を申請するには、先にログインしてください。", true);
+      showModal("loginModal");
+      return;
+    }
+
+    const user = sessionData.session.user;
+    const file = document.getElementById("videoFile").files[0];
+    const title = document.getElementById("videoTitle").value.trim();
+    const category = document.getElementById("videoCategory").value;
+    const description = document.getElementById("videoDescription").value.trim();
+    const rightsType = document.getElementById("videoRights").value;
+    const rightsOwner = document.getElementById("rightsOwner").value.trim();
+    const agreement = document.getElementById("rightsAgreement").checked;
+
+    if (!file || !file.type.startsWith("video/")) {
+      setUploadMessage("動画ファイルを選択してください。", true);
+      return;
+    }
+
+    if (file.size > 50 * 1024 * 1024) {
+      setUploadMessage("ファイルサイズは50MB以下にしてください。", true);
+      return;
+    }
+
+    if (!title || !category || !description || !rightsType || !rightsOwner) {
+      setUploadMessage("入力内容をすべて確認してください。", true);
+      return;
+    }
+
+    if (!agreement) {
+      setUploadMessage("権利確認のチェックをしてください。", true);
+      return;
+    }
+
+    const videoType = window.VisionShorts?.getSelectedType?.() || "normal";
+
+    if (videoType === "short") {
+      const durationCheck =
+        await window.VisionShorts?.checkSelectedDuration?.();
+
+      if (!durationCheck?.valid) {
+        setUploadMessage(
+          durationCheck?.message || "ショート動画の長さを確認できません。",
+          true
+        );
+        return;
+      }
+    }
+
+    uploadButton.disabled = true;
+    uploadButton.textContent = "アップロード中...";
+    setUploadMessage("動画を非公開ストレージに保存しています...");
+
+    let uploadedPath = null;
+
+    try {
+      const uniqueName = crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+      const storagePath =
+        `${user.id}/${uniqueName}-${safeFileName(file.name)}`;
+
+      const { error: storageError } = await client.storage
+        .from("video-files")
+        .upload(storagePath, file, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: file.type
+        });
+
+      if (storageError) throw storageError;
+
+      uploadedPath = storagePath;
+
+      setUploadMessage("申請情報を保存しています...");
+
+      const { error: insertError } = await client
+        .from("video_submissions")
+        .insert({
+          user_id: user.id,
+          title,
+          description,
+          category,
+          video_type: videoType,
+          source_type: "upload",
+          storage_path: storagePath,
+          external_url: null,
+          rights_owner: `${rightsType}：${rightsOwner}`,
+          rights_permission: true,
+          status: "pending"
+        });
+
+      if (insertError) throw insertError;
+
+      setUploadMessage(
+        "申請が完了しました。審査が終わるまで動画は公開されません。"
+      );
+
+      showToast("動画の投稿申請を受け付けました。");
+
+      uploadForm.reset();
+      window.VisionShorts?.resetDuration?.();
+
+      window.setTimeout(() => {
+        closeModal("uploadModal");
+      }, 1800);
+
+    } catch (error) {
+      console.error("動画申請エラー:", error);
+
+      if (uploadedPath) {
+        const { error: cleanupError } = await client.storage
+          .from("video-files")
+          .remove([uploadedPath]);
+
+        if (cleanupError) {
+          console.error("保存ファイルの後片付けに失敗:", cleanupError);
+        }
+      }
+
+      const message = error?.message || "";
+
+      if (message.includes("row-level security")) {
+        setUploadMessage(
+          "保存権限がありません。SupabaseのRLS設定を確認してください。",
+          true
+        );
+      } else if (message.includes("Bucket not found")) {
+        setUploadMessage(
+          "動画保存先 video-files が見つかりません。Storage設定を確認してください。",
+          true
+        );
+      } else {
+        setUploadMessage(
+          "申請に失敗しました。入力内容やSupabaseの設定を確認してください。",
+          true
+        );
+      }
+    } finally {
+      uploadButton.disabled = false;
+      uploadButton.textContent = "審査を申請する";
+    }
   });
 
   renderVideos();

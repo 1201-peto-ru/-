@@ -6,203 +6,620 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101114">
   <meta name="description" content="表現の自由 - あなたの自由はすぐそこに。">
+
   <title>表現の自由</title>
+
   <link rel="stylesheet" href="css/style.css">
+
   <script src="js/videos.js" defer></script>
   <script src="js/auth.js" defer></script>
   <script src="js/app.js" defer></script>
+  <script src="js/shorts.js" defer></script>
 </head>
+
 <body>
+
+  <!-- ヘッダー -->
   <header class="topbar">
+
     <a class="brand" href="#" data-page="home">
       <span class="brand-mark">表</span>
       <span>表現の自由</span>
     </a>
 
     <div class="header-search">
-      <input id="searchInput" type="search" placeholder="動画を検索..." aria-label="動画を検索">
+      <input
+        id="searchInput"
+        type="search"
+        placeholder="動画を検索..."
+        aria-label="動画を検索"
+      >
       <button id="searchButton" aria-label="検索">⌕</button>
     </div>
 
     <div class="header-actions">
-      <button class="icon-button" id="uploadOpenButton">＋ 投稿</button>
-      <button class="login-button" id="loginOpenButton">ログイン</button>
+      <button class="icon-button" id="uploadOpenButton">
+        ＋ 投稿
+      </button>
+
+      <button class="login-button" id="loginOpenButton">
+        ログイン
+      </button>
     </div>
+
   </header>
 
+
+  <!-- メインレイアウト -->
   <div class="app-layout">
+
+    <!-- サイドバー -->
     <aside class="sidebar">
-      <button class="side-link active" data-page="home"><span>⌂</span> ホーム</button>
-      <button class="side-link" data-page="popular"><span>↗</span> 人気の動画</button>
-      <button class="side-link" data-page="new"><span>◷</span> 新着動画</button>
+
+      <button class="side-link active" data-page="home">
+        <span>⌂</span> ホーム
+      </button>
+
+      <button class="side-link" data-page="popular">
+        <span>↗</span> 人気の動画
+      </button>
+
+      <button class="side-link" data-page="new">
+        <span>◷</span> 新着動画
+      </button>
+
       <div class="side-divider"></div>
+
       <p class="side-heading">カテゴリー</p>
-      <button class="side-link category-link" data-category="すべて">すべて</button>
-      <button class="side-link category-link" data-category="エンタメ">エンタメ</button>
-      <button class="side-link category-link" data-category="ゲーム">ゲーム</button>
-      <button class="side-link category-link" data-category="音楽">音楽</button>
-      <button class="side-link category-link" data-category="学習">学習</button>
-      <button class="side-link category-link" data-category="その他">その他</button>
+
+      <button class="side-link category-link" data-category="すべて">
+        すべて
+      </button>
+
+      <button class="side-link category-link" data-category="エンタメ">
+        エンタメ
+      </button>
+
+      <button class="side-link category-link" data-category="ゲーム">
+        ゲーム
+      </button>
+
+      <button class="side-link category-link" data-category="音楽">
+        音楽
+      </button>
+
+      <button class="side-link category-link" data-category="学習">
+        学習
+      </button>
+
+      <button class="side-link category-link" data-category="その他">
+        その他
+      </button>
+
       <div class="side-divider"></div>
+
       <p class="side-heading">クリエイター</p>
-      <button class="side-link" data-page="upload">動画を投稿する</button>
-      <button class="side-link" data-page="creator">投稿者ページ</button>
-      <p class="sidebar-note">あなたの自由は<br>すぐそこに。</p>
+
+      <button class="side-link" data-page="upload">
+        動画を投稿する
+      </button>
+
+      <button class="side-link" data-page="creator">
+        投稿者ページ
+      </button>
+
+      <p class="sidebar-note">
+        あなたの自由は<br>
+        すぐそこに。
+      </p>
+
     </aside>
 
+
+    <!-- メインコンテンツ -->
     <main class="main-content">
+
+      <!-- トップページ -->
       <section class="hero">
+
         <div class="hero-content">
-          <span class="hero-label">YOUR VIDEO PLATFORM</span>
-          <h1>あなたの自由は<br><span>すぐそこに。</span></h1>
-          <p>見る自由。伝える自由。自分を表現する自由。</p>
-          <button class="primary-button" data-page="new">動画を見つける <span>→</span></button>
+
+          <span class="hero-label">
+            YOUR VIDEO PLATFORM
+          </span>
+
+          <h1>
+            あなたの自由は<br>
+            <span>すぐそこに。</span>
+          </h1>
+
+          <p>
+            見る自由。伝える自由。自分を表現する自由。
+          </p>
+
+          <button class="primary-button" data-page="new">
+            動画を見つける
+            <span>→</span>
+          </button>
+
         </div>
+
         <div class="hero-decoration" aria-hidden="true">
+
           <div class="decoration-circle circle-one"></div>
           <div class="decoration-circle circle-two"></div>
-          <div class="decoration-text">FREE<br>TO<br>EXPRESS</div>
+
+          <div class="decoration-text">
+            FREE<br>
+            TO<br>
+            EXPRESS
+          </div>
+
         </div>
+
       </section>
 
+
+      <!-- 動画一覧 -->
       <section class="content-section">
+
         <div class="section-heading">
+
           <div>
             <p class="eyebrow">DISCOVER</p>
             <h2 id="sectionTitle">おすすめの動画</h2>
           </div>
+
           <span class="result-count" id="resultCount"></span>
+
         </div>
 
+
+        <!-- カテゴリー -->
         <div class="category-chips">
-          <button class="chip selected" data-category="すべて">すべて</button>
-          <button class="chip" data-category="エンタメ">エンタメ</button>
-          <button class="chip" data-category="ゲーム">ゲーム</button>
-          <button class="chip" data-category="音楽">音楽</button>
-          <button class="chip" data-category="学習">学習</button>
-          <button class="chip" data-category="その他">その他</button>
+
+          <button class="chip selected" data-category="すべて">
+            すべて
+          </button>
+
+          <button class="chip" data-category="エンタメ">
+            エンタメ
+          </button>
+
+          <button class="chip" data-category="ゲーム">
+            ゲーム
+          </button>
+
+          <button class="chip" data-category="音楽">
+            音楽
+          </button>
+
+          <button class="chip" data-category="学習">
+            学習
+          </button>
+
+          <button class="chip" data-category="その他">
+            その他
+          </button>
+
         </div>
 
+
+        <!-- 動画カード -->
         <div class="video-grid" id="videoGrid"></div>
+
+
+        <!-- 検索結果なし -->
         <div class="empty-state hidden" id="emptyState">
+
           <div class="empty-icon">⌕</div>
+
           <h3>動画が見つかりませんでした</h3>
-          <p>別のキーワードで検索してみてください。</p>
+
+          <p>
+            別のキーワードで検索してみてください。
+          </p>
+
         </div>
+
       </section>
 
+
+      <!-- 投稿者向け案内 -->
       <section class="creator-banner">
+
         <div>
+
           <p class="eyebrow">FOR CREATORS</p>
-          <h2>あなたの作品を、世界へ。</h2>
-          <p>自分だけの動画を投稿して、新しい人に届けよう。</p>
+
+          <h2>
+            あなたの作品を、世界へ。
+          </h2>
+
+          <p>
+            自分だけの動画を投稿して、新しい人に届けよう。
+          </p>
+
         </div>
-        <button class="secondary-button" data-page="upload">投稿を申請する →</button>
+
+        <button class="secondary-button" data-page="upload">
+          投稿を申請する →
+        </button>
+
       </section>
 
+
+      <!-- フッター -->
       <footer class="footer">
-        <div class="footer-brand">表現の自由</div>
-        <p>あなたの自由はすぐそこに。</p>
-        <div class="footer-links">
-          <a href="#about">このサイトについて</a>
-          <a href="#terms">利用規約（準備中）</a>
-          <a href="#privacy">プライバシー（準備中）</a>
+
+        <div class="footer-brand">
+          表現の自由
         </div>
-        <p class="copyright">© 2026 表現の自由</p>
+
+        <p>
+          あなたの自由はすぐそこに。
+        </p>
+
+        <div class="footer-links">
+
+          <a href="#about">
+            このサイトについて
+          </a>
+
+          <a href="#terms">
+            利用規約（準備中）
+          </a>
+
+          <a href="#privacy">
+            プライバシー（準備中）
+          </a>
+
+        </div>
+
+        <p class="copyright">
+          © 2026 表現の自由
+        </p>
+
       </footer>
+
     </main>
+
   </div>
 
-  <div class="modal hidden" id="videoModal" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
+
+  <!-- 動画詳細モーダル -->
+  <div
+    class="modal hidden"
+    id="videoModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="videoModalTitle"
+  >
+
     <div class="modal-panel video-modal-panel">
-      <button class="modal-close" data-close="videoModal" aria-label="閉じる">×</button>
+
+      <button
+        class="modal-close"
+        data-close="videoModal"
+        aria-label="閉じる"
+      >
+        ×
+      </button>
+
       <div class="video-preview" id="videoPreview">
         <span>▶</span>
         <p>動画プレーヤーは準備中です</p>
       </div>
+
       <div class="modal-body">
+
         <span class="video-category" id="modalCategory"></span>
+
         <h2 id="videoModalTitle"></h2>
+
         <p id="modalDescription"></p>
+
         <div class="modal-meta" id="modalMeta"></div>
+
       </div>
+
     </div>
+
   </div>
 
-  <div class="modal hidden" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+
+  <!-- ログイン・新規登録 -->
+  <div
+    class="modal hidden"
+    id="loginModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="loginTitle"
+  >
+
     <div class="modal-panel form-panel">
-      <button class="modal-close" data-close="loginModal" aria-label="閉じる">×</button>
+
+      <button
+        class="modal-close"
+        data-close="loginModal"
+        aria-label="閉じる"
+      >
+        ×
+      </button>
+
       <p class="eyebrow">WELCOME</p>
-      <h2 id="loginTitle">おかえりなさい</h2>
-      <p class="form-description">アカウント機能は現在準備中です。</p>
+
+      <h2 id="loginTitle">
+        おかえりなさい
+      </h2>
+
+      <p class="form-description">
+        アカウント機能は現在準備中です。
+      </p>
+
       <div class="form-tabs">
-        <button class="form-tab active" data-auth-mode="login">ログイン</button>
-        <button class="form-tab" data-auth-mode="register">新規登録</button>
+
+        <button
+          class="form-tab active"
+          data-auth-mode="login"
+        >
+          ログイン
+        </button>
+
+        <button
+          class="form-tab"
+          data-auth-mode="register"
+        >
+          新規登録
+        </button>
+
       </div>
+
       <form id="authForm">
-        <label for="authEmail">メールアドレス</label>
-        <input id="authEmail" type="email" placeholder="example@email.com" required>
-        <label for="authPassword">パスワード</label>
-        <input id="authPassword" type="password" placeholder="パスワード" required minlength="8">
-        <button class="primary-button full-button" type="submit" id="authSubmit">ログイン</button>
+
+        <label for="authEmail">
+          メールアドレス
+        </label>
+
+        <input
+          id="authEmail"
+          type="email"
+          placeholder="example@email.com"
+          required
+        >
+
+        <label for="authPassword">
+          パスワード
+        </label>
+
+        <input
+          id="authPassword"
+          type="password"
+          placeholder="パスワード"
+          required
+          minlength="8"
+        >
+
+        <button
+          class="primary-button full-button"
+          type="submit"
+          id="authSubmit"
+        >
+          ログイン
+        </button>
+
       </form>
-      <p class="form-message" id="authMessage" aria-live="polite"></p>
+
+      <p
+        class="form-message"
+        id="authMessage"
+        aria-live="polite"
+      ></p>
+
     </div>
+
   </div>
 
-  <div class="modal hidden" id="uploadModal" role="dialog" aria-modal="true" aria-labelledby="uploadTitle">
+
+  <!-- 動画投稿申請 -->
+  <div
+    class="modal hidden"
+    id="uploadModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="uploadTitle"
+  >
+
     <div class="modal-panel form-panel">
-      <button class="modal-close" data-close="uploadModal" aria-label="閉じる">×</button>
+
+      <button
+        class="modal-close"
+        data-close="uploadModal"
+        aria-label="閉じる"
+      >
+        ×
+      </button>
+
       <p class="eyebrow">VIDEO APPLICATION</p>
-      <h2 id="uploadTitle">動画投稿申請</h2>
-      <p class="form-description">申請された動画は審査が終わるまで公開されません。</p>
+
+      <h2 id="uploadTitle">
+        動画投稿申請
+      </h2>
+
+      <p class="form-description">
+        申請された動画は審査が終わるまで公開されません。
+      </p>
+
       <form id="uploadForm">
-        <label for="videoTitle">動画タイトル</label>
-        <input id="videoTitle" type="text" maxlength="100" placeholder="動画のタイトル" required>
-        <label for="videoCategory">カテゴリー</label>
+
+        <label for="videoTitle">
+          動画タイトル
+        </label>
+
+        <input
+          id="videoTitle"
+          type="text"
+          maxlength="100"
+          placeholder="動画のタイトル"
+          required
+        >
+
+        <label for="videoCategory">
+          カテゴリー
+        </label>
+
         <select id="videoCategory" required>
-          <option value="">選択してください</option>
+
+          <option value="">
+            選択してください
+          </option>
+
           <option>エンタメ</option>
           <option>ゲーム</option>
           <option>音楽</option>
           <option>学習</option>
           <option>その他</option>
+
         </select>
-        <label for="videoDescription">動画の説明</label>
-        <textarea id="videoDescription" rows="4" maxlength="1000" placeholder="動画の内容を説明してください" required></textarea>
-        <label for="videoRights">動画の権利について</label>
-        <select id="videoRights" required>
-          <option value="">選択してください</option>
-          <option value="自分が制作した動画">自分が制作した動画</option>
-          <option value="権利者から許可を得ている動画">権利者から許可を得ている動画</option>
-          <option value="利用条件を確認した素材を使用">利用条件を確認した素材を使用</option>
-        </select>
-        <label class="file-label" for="videoFile">動画ファイル（画面確認用）</label>
-        <input id="videoFile" type="file" accept="video/*">
-        <p class="small-note">この試作版では動画ファイルはサーバーに送信・保存されません。</p>
-        <label class="check-label">
-          <input id="rightsAgreement" type="checkbox" required>
-          <span>投稿する動画の公開に必要な権利・許可を確認しました。</span>
+
+        <label for="videoDescription">
+          動画の説明
         </label>
-        <button class="primary-button full-button" type="submit">審査を申請する</button>
+
+        <textarea
+          id="videoDescription"
+          rows="4"
+          maxlength="1000"
+          placeholder="動画の内容を説明してください"
+          required
+        ></textarea>
+
+        <label for="videoRights">
+          動画の権利について
+        </label>
+
+        <select id="videoRights" required>
+
+          <option value="">
+            選択してください
+          </option>
+
+          <option value="自分が制作した動画">
+            自分が制作した動画
+          </option>
+
+          <option value="権利者から許可を得ている動画">
+            権利者から許可を得ている動画
+          </option>
+
+          <option value="利用条件を確認した素材を使用">
+            利用条件を確認した素材を使用
+          </option>
+
+        </select>
+
+        <label class="file-label" for="videoFile">
+          動画ファイル
+        </label>
+
+        <input
+          id="videoFile"
+          type="file"
+          accept="video/*"
+        >
+
+        <p class="small-note">
+          動画ファイルは現在サーバーに送信・保存されません。
+        </p>
+
+        <label class="check-label">
+
+          <input
+            id="rightsAgreement"
+            type="checkbox"
+            required
+          >
+
+          <span>
+            投稿する動画の公開に必要な権利・許可を確認しました。
+          </span>
+
+        </label>
+
+        <button
+          class="primary-button full-button"
+          type="submit"
+        >
+          審査を申請する
+        </button>
+
       </form>
-      <p class="form-message" id="uploadMessage" aria-live="polite"></p>
+
+      <p
+        class="form-message"
+        id="uploadMessage"
+        aria-live="polite"
+      ></p>
+
     </div>
+
   </div>
 
-  <div class="modal hidden" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+
+  <!-- 管理者審査画面 -->
+  <div
+    class="modal hidden"
+    id="adminModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="adminTitle"
+  >
+
     <div class="modal-panel form-panel">
-      <button class="modal-close" data-close="adminModal" aria-label="閉じる">×</button>
+
+      <button
+        class="modal-close"
+        data-close="adminModal"
+        aria-label="閉じる"
+      >
+        ×
+      </button>
+
       <p class="eyebrow">ADMIN PREVIEW</p>
-      <h2 id="adminTitle">管理者審査画面</h2>
-      <p class="form-description">これは画面デザインの見本です。実際の管理者認証・申請保存は未接続です。</p>
+
+      <h2 id="adminTitle">
+        管理者審査画面
+      </h2>
+
+      <p class="form-description">
+        これは画面デザインの見本です。
+        実際の管理者認証・申請保存は未接続です。
+      </p>
+
       <div class="admin-demo-card">
-        <strong>審査待ち動画</strong>
-        <p>申請データはまだありません。</p>
+
+        <strong>
+          審査待ち動画
+        </strong>
+
+        <p>
+          申請データはまだありません。
+        </p>
+
       </div>
+
     </div>
+
   </div>
 
-  <div class="toast hidden" id="toast" role="status"></div>
+
+  <!-- 通知 -->
+  <div
+    class="toast hidden"
+    id="toast"
+    role="status"
+  ></div>
+
+
 </body>
 </html>

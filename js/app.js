@@ -1,7 +1,7 @@
 
 /*
  * 表現の自由 - メイン処理
- * Supabase動画投稿申請対応版
+ * Supabase動画投稿申請・管理者審査対応版
  */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -153,7 +153,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     resultCount.textContent = `${filtered.length}件`;
-
     emptyState.classList.toggle("hidden", filtered.length !== 0);
   }
 
@@ -307,7 +306,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   modalIds.forEach((id) => {
     const modal = document.getElementById(id);
-
     if (!modal) return;
 
     modal.addEventListener("click", (event) => {
@@ -329,9 +327,9 @@ document.addEventListener("DOMContentLoaded", () => {
     window.VisionAuth?.submit(event);
   });
 
-  /*
-   * Supabaseへの動画申請
-   */
+  /* =========================================
+     動画投稿申請
+  ========================================= */
 
   const uploadForm = document.getElementById("uploadForm");
   const uploadMessage = document.getElementById("uploadMessage");
@@ -509,6 +507,491 @@ document.addEventListener("DOMContentLoaded", () => {
       uploadButton.textContent = "審査を申請する";
     }
   });
+
+  /* =========================================
+     管理者審査機能
+  ========================================= */
+
+  const adminModal = document.getElementById("adminModal");
+  let adminButton = null;
+  let adminLoading = false;
+
+  function addAdminStyles() {
+    if (document.getElementById("adminDynamicStyles")) return;
+
+    const style = document.createElement("style");
+    style.id = "adminDynamicStyles";
+    style.textContent = `
+      #adminModal .admin-panel-content {
+        width: min(900px, 94vw);
+        max-height: 88vh;
+        overflow-y: auto;
+        background: #171821;
+        color: #fff;
+        border-radius: 16px;
+        padding: 24px;
+      }
+      #adminModal .admin-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+      }
+      #adminModal .admin-list {
+        display: grid;
+        gap: 16px;
+      }
+      #adminModal .admin-card {
+        background: #222430;
+        border: 1px solid #383a4b;
+        border-radius: 12px;
+        padding: 18px;
+      }
+      #adminModal .admin-card h3 {
+        margin: 0 0 10px;
+        overflow-wrap: anywhere;
+      }
+      #adminModal .admin-card p {
+        color: #c6c7d2;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+      }
+      #adminModal .admin-card video {
+        display: block;
+        width: 100%;
+        max-height: 360px;
+        background: #000;
+        border-radius: 10px;
+        margin: 14px 0;
+      }
+      #adminModal .admin-note {
+        display: block;
+        width: 100%;
+        min-height: 75px;
+        box-sizing: border-box;
+        margin: 12px 0;
+        padding: 10px;
+        color: #fff;
+        background: #151620;
+        border: 1px solid #45475a;
+        border-radius: 8px;
+        resize: vertical;
+      }
+      #adminModal .admin-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      #adminModal .admin-actions button,
+      #adminModal .admin-refresh {
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 15px;
+        cursor: pointer;
+        color: #fff;
+        background: #45475a;
+      }
+      #adminModal button:disabled {
+        opacity: .5;
+        cursor: wait;
+      }
+      #adminModal .admin-approve {
+        background: #187b52;
+      }
+      #adminModal .admin-revision {
+        background: #9a6a16;
+      }
+      #adminModal .admin-reject {
+        background: #a83c4b;
+      }
+      #adminModal .admin-status {
+        color: #b9a7ff;
+        font-size: 13px;
+      }
+      #adminModal .admin-message {
+        padding: 12px;
+        color: #c9c9d5;
+        line-height: 1.6;
+      }
+      #adminOpenButton {
+        border: 1px solid #8e77ff;
+        background: transparent;
+        color: #c6b8ff;
+        border-radius: 8px;
+        padding: 9px 12px;
+        cursor: pointer;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function prepareAdminModal() {
+    if (!adminModal) return null;
+
+    let panel = adminModal.querySelector(".modal-panel");
+
+    if (!panel) {
+      panel = document.createElement("div");
+      panel.className = "modal-panel";
+      adminModal.appendChild(panel);
+    }
+
+    panel.classList.add("admin-panel-content");
+
+    panel.replaceChildren();
+
+    const top = document.createElement("div");
+    top.className = "admin-top";
+
+    const heading = document.createElement("h2");
+    heading.textContent = "管理者審査画面";
+
+    const controls = document.createElement("div");
+
+    const refresh = document.createElement("button");
+    refresh.type = "button";
+    refresh.className = "admin-refresh";
+    refresh.textContent = "一覧を更新";
+    refresh.id = "adminRefreshButton";
+
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "閉じる";
+    close.dataset.close = "adminModal";
+
+    controls.append(refresh, close);
+    top.append(heading, controls);
+
+    const message = document.createElement("div");
+    message.className = "admin-message";
+    message.id = "adminMessage";
+    message.textContent = "審査情報を読み込む準備ができました。";
+
+    const list = document.createElement("div");
+    list.className = "admin-list";
+    list.id = "adminList";
+
+    panel.append(top, message, list);
+
+    close.addEventListener("click", () => closeModal("adminModal"));
+    refresh.addEventListener("click", loadAdminSubmissions);
+
+    return { message, list, refresh };
+  }
+
+  addAdminStyles();
+
+  const adminElements = prepareAdminModal();
+
+  function setAdminMessage(message, isError = false) {
+    if (!adminElements) return;
+    adminElements.message.textContent = message;
+    adminElements.message.style.color = isError ? "#ff8585" : "";
+  }
+
+  function updateAdminButton(user) {
+    const isAdmin = user?.app_metadata?.role === "admin";
+
+    if (isAdmin) {
+      if (!adminButton) {
+        adminButton = document.createElement("button");
+        adminButton.id = "adminOpenButton";
+        adminButton.type = "button";
+        adminButton.textContent = "管理者審査";
+        adminButton.addEventListener("click", () => {
+          showModal("adminModal");
+          loadAdminSubmissions();
+        });
+      }
+
+      const headerActions = document.querySelector(".header-actions");
+
+      if (headerActions && !headerActions.contains(adminButton)) {
+        headerActions.appendChild(adminButton);
+      }
+    } else if (adminButton) {
+      adminButton.remove();
+      adminButton = null;
+
+      if (adminModal) closeModal("adminModal");
+    }
+  }
+
+  function formatDate(value) {
+    if (!value) return "日時不明";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return "日時不明";
+
+    return date.toLocaleString("ja-JP");
+  }
+
+  function createAdminCard(submission, videoUrl) {
+    const card = document.createElement("article");
+    card.className = "admin-card";
+
+    const title = document.createElement("h3");
+    title.textContent = submission.title || "タイトルなし";
+
+    const status = document.createElement("div");
+    status.className = "admin-status";
+    status.textContent = `状態：${submission.status}`;
+
+    const description = document.createElement("p");
+    description.textContent =
+      submission.description || "説明はありません。";
+
+    const details = document.createElement("p");
+    details.textContent = [
+      `カテゴリー：${submission.category || "その他"}`,
+      `動画形式：${submission.video_type || "不明"}`,
+      `投稿者ID：${submission.user_id || "不明"}`,
+      `申請日時：${formatDate(submission.created_at)}`,
+      `権利情報：${submission.rights_owner || "記載なし"}`
+    ].join("\n");
+
+    const video = document.createElement("video");
+    video.controls = true;
+    video.preload = "metadata";
+    video.playsInline = true;
+
+    if (videoUrl) {
+      video.src = videoUrl;
+    } else {
+      video.hidden = true;
+    }
+
+    const videoError = document.createElement("p");
+    videoError.textContent = videoUrl
+      ? ""
+      : "動画プレビューを取得できませんでした。Storageの権限を確認してください。";
+
+    const note = document.createElement("textarea");
+    note.className = "admin-note";
+    note.placeholder = "審査メモ（修正してほしい内容など）";
+
+    const actions = document.createElement("div");
+    actions.className = "admin-actions";
+
+    const approve = document.createElement("button");
+    approve.type = "button";
+    approve.className = "admin-approve";
+    approve.textContent = "承認";
+
+    const revision = document.createElement("button");
+    revision.type = "button";
+    revision.className = "admin-revision";
+    revision.textContent = "修正依頼";
+
+    const reject = document.createElement("button");
+    reject.type = "button";
+    reject.className = "admin-reject";
+    reject.textContent = "却下";
+
+    const buttons = [approve, revision, reject];
+
+    async function review(statusValue) {
+      const client = window.supabaseClient;
+
+      if (!client) {
+        setAdminMessage("Supabaseに接続できません。", true);
+        return;
+      }
+
+      const noteText = note.value.trim();
+
+      if (
+        statusValue === "revision_requested" &&
+        !noteText
+      ) {
+        setAdminMessage("修正依頼には審査メモを入力してください。", true);
+        note.focus();
+        return;
+      }
+
+      const confirmed = window.confirm(
+        statusValue === "approved"
+          ? "この動画を承認しますか？"
+          : statusValue === "revision_requested"
+            ? "この動画に修正を依頼しますか？"
+            : "この動画を却下しますか？"
+      );
+
+      if (!confirmed) return;
+
+      buttons.forEach((button) => {
+        button.disabled = true;
+      });
+
+      setAdminMessage("審査結果を保存しています...");
+
+      try {
+        const { error } = await client.rpc(
+          "admin_review_submission",
+          {
+            p_submission_id: submission.id,
+            p_status: statusValue,
+            p_admin_note: noteText
+          }
+        );
+
+        if (error) throw error;
+
+        showToast("審査結果を保存しました。");
+        await loadAdminSubmissions();
+
+      } catch (error) {
+        console.error("管理者審査エラー:", error);
+
+        setAdminMessage(
+          `審査結果を保存できませんでした：${error.message || "不明なエラー"}`,
+          true
+        );
+
+        buttons.forEach((button) => {
+          button.disabled = false;
+        });
+      }
+    }
+
+    approve.addEventListener("click", () => review("approved"));
+    revision.addEventListener("click", () => review("revision_requested"));
+    reject.addEventListener("click", () => review("rejected"));
+
+    actions.append(approve, revision, reject);
+
+    card.append(
+      title,
+      status,
+      description,
+      details,
+      video,
+      videoError,
+      note,
+      actions
+    );
+
+    return card;
+  }
+
+  async function loadAdminSubmissions() {
+    if (adminLoading) return;
+
+    const client = window.supabaseClient;
+
+    if (!client || !adminElements) {
+      setAdminMessage("Supabaseに接続できません。", true);
+      return;
+    }
+
+    adminLoading = true;
+    adminElements.list.replaceChildren();
+    setAdminMessage("審査待ちの動画を読み込んでいます...");
+
+    if (adminElements.refresh) {
+      adminElements.refresh.disabled = true;
+    }
+
+    try {
+      const {
+        data: sessionData,
+        error: sessionError
+      } = await client.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      const user = sessionData.session?.user;
+
+      if (!user || user.app_metadata?.role !== "admin") {
+        throw new Error("管理者としてログインしていません。");
+      }
+
+      const { data, error } = await client
+        .from("video_submissions")
+        .select(
+          "id,title,description,category,video_type,storage_path,rights_owner,created_at,status,user_id"
+        )
+        .in("status", ["pending", "revision_requested"])
+        .order("created_at", { ascending: true });
+
+      if (error) throw error;
+
+      if (!data || data.length === 0) {
+        setAdminMessage("現在、審査待ちの動画はありません。");
+        return;
+      }
+
+      setAdminMessage(`${data.length}件の審査対象があります。`);
+
+      for (const submission of data) {
+        let videoUrl = null;
+
+        if (submission.storage_path) {
+          const { data: signedData, error: signedError } = await client.storage
+            .from("video-files")
+            .createSignedUrl(submission.storage_path, 600);
+
+          if (signedError) {
+            console.error("動画URL取得エラー:", signedError);
+          } else {
+            videoUrl = signedData?.signedUrl || null;
+          }
+        }
+
+        const card = createAdminCard(submission, videoUrl);
+        adminElements.list.appendChild(card);
+      }
+
+    } catch (error) {
+      console.error("審査一覧取得エラー:", error);
+
+      setAdminMessage(
+        `審査一覧を取得できませんでした：${error.message || "不明なエラー"}`,
+        true
+      );
+    } finally {
+      adminLoading = false;
+
+      if (adminElements.refresh) {
+        adminElements.refresh.disabled = false;
+      }
+    }
+  }
+
+  /*
+   * ログイン状態の変化を監視
+   * 管理者権限はSupabaseのJWTとRLS/RPCで確認する
+   */
+
+  async function refreshAdminButton() {
+    const client = window.supabaseClient;
+
+    if (!client) {
+      updateAdminButton(null);
+      return;
+    }
+
+    const { data, error } = await client.auth.getSession();
+
+    if (error) {
+      console.error("管理者状態確認エラー:", error);
+      updateAdminButton(null);
+      return;
+    }
+
+    updateAdminButton(data.session?.user || null);
+  }
+
+  if (window.supabaseClient) {
+    window.supabaseClient.auth.onAuthStateChange((_event, session) => {
+      updateAdminButton(session?.user || null);
+    });
+  }
+
+  refreshAdminButton();
 
   renderVideos();
 });

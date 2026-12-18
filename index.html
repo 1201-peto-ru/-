@@ -9,16 +9,11 @@
 
   <title>表現の自由</title>
 
-  <!-- 基本デザイン -->
   <link rel="stylesheet" href="css/style.css">
-
-  <!-- 新しいデザイン -->
   <link rel="stylesheet" href="css/identity.css">
 
-  <!-- Supabase本体 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 
-  <!-- サイトのJavaScript -->
   <script src="js/videos.js" defer></script>
   <script src="js/supabase.js" defer></script>
   <script src="js/auth.js" defer></script>
@@ -28,7 +23,6 @@
 
 <body>
 
-  <!-- ヘッダー -->
   <header class="topbar">
     <a class="brand" href="#" data-page="home">
       <span class="brand-mark">表</span>
@@ -53,7 +47,6 @@
 
   <div class="app-layout">
 
-    <!-- サイドメニュー -->
     <aside class="sidebar">
 
       <button class="side-link active" data-page="home">
@@ -88,10 +81,8 @@
 
     </aside>
 
-    <!-- メインコンテンツ -->
     <main class="main-content">
 
-      <!-- メイン紹介 -->
       <section class="hero">
 
         <div class="hero-content">
@@ -126,7 +117,6 @@
 
       </section>
 
-      <!-- 動画一覧 -->
       <section class="content-section">
 
         <div class="section-heading">
@@ -140,7 +130,6 @@
 
         </div>
 
-        <!-- カテゴリー -->
         <div class="category-chips">
 
           <button class="chip selected" data-category="すべて">すべて</button>
@@ -152,10 +141,8 @@
 
         </div>
 
-        <!-- JavaScriptで動画を表示 -->
         <div class="video-grid" id="videoGrid"></div>
 
-        <!-- 動画がない場合 -->
         <div class="empty-state hidden" id="emptyState">
 
           <div class="empty-icon">⌕</div>
@@ -168,7 +155,6 @@
 
       </section>
 
-      <!-- 投稿案内 -->
       <section class="creator-banner">
 
         <div>
@@ -187,15 +173,14 @@
 
       </section>
 
-      <!-- フッター -->
       <footer class="footer">
 
         <div class="footer-brand">表現の自由</div>
 
         <div class="footer-links">
           <a href="#about">このサイトについて</a>
-          <a href="#terms">利用規約（準備中）</a>
-          <a href="#privacy">プライバシー（準備中）</a>
+          <a href="terms.html">利用規約</a>
+          <a href="privacy.html">プライバシーポリシー</a>
         </div>
 
         <p class="copyright">© 2026 表現の自由</p>
@@ -208,7 +193,6 @@
 
   </div>
 
-  <!-- 動画詳細 -->
   <div
     class="modal hidden"
     id="videoModal"
@@ -246,7 +230,6 @@
 
   </div>
 
-  <!-- ログイン・新規登録 -->
   <div
     class="modal hidden"
     id="loginModal"
@@ -324,7 +307,6 @@
 
   </div>
 
-  <!-- 動画投稿申請 -->
   <div
     class="modal hidden"
     id="uploadModal"
@@ -449,7 +431,6 @@
 
   </div>
 
-  <!-- 管理者審査画面 -->
   <div
     class="modal hidden"
     id="adminModal"
@@ -486,7 +467,6 @@
 
   </div>
 
-  <!-- 通知 -->
   <div
     class="toast hidden"
     id="toast"

@@ -83,12 +83,18 @@
       const submitButton = document.getElementById("authSubmit");
 
       if (!email || !password) {
-        this.setMessage("メールアドレスとパスワードを入力してください。", true);
+        this.setMessage(
+          "メールアドレスとパスワードを入力してください。",
+          true
+        );
         return;
       }
 
       if (password.length < 8) {
-        this.setMessage("パスワードは8文字以上にしてください。", true);
+        this.setMessage(
+          "パスワードは8文字以上にしてください。",
+          true
+        );
         return;
       }
 
@@ -99,9 +105,18 @@
         let result;
 
         if (this.mode === "register") {
+          // メール認証後の戻り先をGitHub Pagesに指定
+          const emailRedirectTo = new URL(
+            "./",
+            window.location.href
+          ).href;
+
           result = await client.auth.signUp({
             email,
-            password
+            password,
+            options: {
+              emailRedirectTo
+            }
           });
 
           if (result.error) {
@@ -109,12 +124,15 @@
           }
 
           if (result.data.session) {
-            this.setMessage("登録が完了しました。ログインしました。");
+            this.setMessage(
+              "登録が完了しました。ログインしました。"
+            );
+
             this.user = result.data.user;
             this.updateHeader();
           } else {
             this.setMessage(
-              "登録を受け付けました。メール確認が必要な場合は、届いた確認メールを開いてください。"
+              "登録を受け付けました。確認メールを開いてメールアドレスの認証を完了してください。"
             );
           }
         } else {

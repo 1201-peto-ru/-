@@ -8,7 +8,6 @@ document.addEventListener("DOMContentLoaded", () => {
   "use strict";
 
   const client = window.supabaseClient;
-
   const videoGrid = document.getElementById("videoGrid");
   const searchInput = document.getElementById("searchInput");
   const searchButton = document.getElementById("searchButton");
@@ -33,7 +32,6 @@ document.addEventListener("DOMContentLoaded", () => {
   function showModal(id) {
     const modal = document.getElementById(id);
     if (!modal) return;
-
     modal.classList.remove("hidden");
     document.body.style.overflow = "hidden";
   }
@@ -62,12 +60,9 @@ document.addEventListener("DOMContentLoaded", () => {
   function showToast(message) {
     const toast = document.getElementById("toast");
     if (!toast) return;
-
     toast.textContent = message;
     toast.classList.remove("hidden");
-
     clearTimeout(showToast.timer);
-
     showToast.timer = setTimeout(() => {
       toast.classList.add("hidden");
     }, 3500);
@@ -75,24 +70,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function formatDate(value) {
     if (!value) return "";
-
     const date = new Date(value);
-
     if (Number.isNaN(date.getTime())) return "";
-
     return date.toLocaleDateString("ja-JP");
   }
 
   function escapeFileName(name) {
-    return name
-      .normalize("NFKC")
+    return name.normalize("NFKC")
       .replace(/[^a-zA-Z0-9._-]/g, "_")
       .slice(-100) || "video";
   }
 
-  /* =====================================
-     公開動画の取得
-  ===================================== */
+  /* 公開動画の取得 */
 
   async function loadPublicVideos() {
     if (!client) {
@@ -101,7 +90,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     videoGrid.innerHTML = "";
-
     const loading = document.createElement("p");
     loading.className = "admin-message";
     loading.textContent = "公開動画を読み込んでいます...";
@@ -110,31 +98,15 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const { data, error } = await client
         .from("video_submissions")
-        .select(
-          "id,title,description,category,video_type,storage_path,created_at,user_id,status"
-        )
+        .select("id,title,description,category,video_type,storage_path,created_at,user_id,status")
         .eq("status", "approved")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
 
-      const approvedVideos = [];
-
-      for (const item of (data || [])) {
-        // アップロード動画以外は、現在の再生対象にしない
-        if (!item.storage_path) continue;
-
-        const { data: signedData, error: signedError } =
-          await client.storage
-            .from("video-files")
-            .createSignedUrl(item.storage_path, 3600);
-
-        if (signedError || !signedData?.signedUrl) {
-          console.error("動画URL取得エラー:", signedError);
-          continue;
-        }
-
-        approvedVideos.push({
+      videos = (data || [])
+        .filter((item) => Boolean(item.storage_path))
+        .map((item) => ({
           id: item.id,
           title: item.title || "タイトルなし",
           description: item.description || "",
@@ -142,13 +114,10 @@ document.addEventListener("DOMContentLoaded", () => {
           videoType: item.video_type || "normal",
           creator: "投稿者",
           createdAt: item.created_at,
-          videoUrl: signedData.signedUrl
-        });
-      }
+          storagePath: item.storage_path
+        }));
 
-      videos = approvedVideos;
       renderVideos();
-
     } catch (error) {
       console.error("公開動画取得エラー:", error);
       showEmptyMessage(
@@ -159,19 +128,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function showEmptyMessage(message) {
     videoGrid.replaceChildren();
-
     const text = document.createElement("p");
     text.className = "admin-message";
     text.textContent = message;
-
     videoGrid.appendChild(text);
     resultCount.textContent = "0件";
     emptyState.classList.add("hidden");
   }
 
-  /* =====================================
-     動画一覧
-  ===================================== */
+  /* 動画一覧 */
 
   function getFilteredVideos() {
     let result = [...videos];
@@ -184,7 +149,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (currentKeyword) {
       const keyword = currentKeyword.toLowerCase();
-
       result = result.filter((video) => {
         const text = [
           video.title,
@@ -192,16 +156,14 @@ document.addEventListener("DOMContentLoaded", () => {
           video.category,
           video.creator
         ].join(" ").toLowerCase();
-
         return text.includes(keyword);
       });
     }
 
     if (currentPage === "new") {
-      result.sort(
-        (a, b) =>
-          new Date(b.createdAt || 0) -
-          new Date(a.createdAt || 0)
+      result.sort((a, b) =>
+        new Date(b.createdAt || 0) -
+        new Date(a.createdAt || 0)
       );
     }
 
@@ -210,7 +172,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderVideos() {
     const filtered = getFilteredVideos();
-
     videoGrid.replaceChildren();
 
     filtered.forEach((video) => {
@@ -262,7 +223,6 @@ document.addEventListener("DOMContentLoaded", () => {
       card.append(thumb, info);
 
       card.addEventListener("click", () => openVideo(video.id));
-
       card.addEventListener("keydown", (event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
@@ -274,27 +234,19 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     resultCount.textContent = `${filtered.length}件`;
-
     emptyState.classList.toggle("hidden", filtered.length !== 0);
   }
 
-  /* =====================================
-     動画再生
-  ===================================== */
+  /* 動画再生 */
 
-  function openVideo(id) {
+  async function openVideo(id) {
     const video = videos.find((item) => item.id === id);
-    if (!video) return;
+    if (!video || !client || !video.storagePath) return;
 
-    document.getElementById("videoModalTitle").textContent =
-      video.title;
-
-    document.getElementById("modalCategory").textContent =
-      video.category;
-
+    document.getElementById("videoModalTitle").textContent = video.title;
+    document.getElementById("modalCategory").textContent = video.category;
     document.getElementById("modalDescription").textContent =
       video.description || "動画の説明はありません。";
-
     document.getElementById("modalMeta").textContent =
       `${video.creator} ・ ${formatDate(video.createdAt)}`;
 
@@ -302,33 +254,65 @@ document.addEventListener("DOMContentLoaded", () => {
     preview.replaceChildren();
     preview.className = "video-preview";
 
-    const player = document.createElement("video");
-    player.controls = true;
-    player.autoplay = true;
-    player.playsInline = true;
-    player.preload = "metadata";
-    player.src = video.videoUrl;
+    const loading = document.createElement("p");
+    loading.textContent = "再生準備中...";
+    preview.appendChild(loading);
+    showModal("videoModal");
 
-    player.style.width = "100%";
-    player.style.maxHeight = "65vh";
-    player.style.background = "#000";
-    player.style.objectFit = "contain";
+    try {
+      const { data, error } = await client.storage
+        .from("video-files")
+        .createSignedUrl(video.storagePath, 3600);
 
-    player.addEventListener("error", () => {
+      if (error) throw error;
+      if (!data?.signedUrl) {
+        throw new Error("再生用URLを取得できませんでした。");
+      }
+
+      if (
+        document.getElementById("videoModal").classList.contains("hidden")
+      ) return;
+
+      preview.replaceChildren();
+
+      const player = document.createElement("video");
+      player.controls = true;
+      player.autoplay = true;
+      player.playsInline = true;
+      player.preload = "metadata";
+      player.src = data.signedUrl;
+      player.style.width = "100%";
+      player.style.maxHeight = "65vh";
+      player.style.background = "#000";
+      player.style.objectFit = "contain";
+
+      player.addEventListener("error", () => {
+        if (!preview.contains(player)) return;
+        const errorMessage = document.createElement("p");
+        errorMessage.textContent =
+          "動画を再生できません。MP4などの対応形式か、Supabaseの保存設定を確認してください。";
+        preview.appendChild(errorMessage);
+      });
+
+      preview.appendChild(player);
+
+      const playResult = player.play();
+      if (playResult && typeof playResult.catch === "function") {
+        playResult.catch(() => {
+          // 自動再生できない場合は手動で再生できます。
+        });
+      }
+    } catch (error) {
+      console.error("動画再生準備エラー:", error);
+      preview.replaceChildren();
       const errorMessage = document.createElement("p");
       errorMessage.textContent =
-        "動画を再生できません。ファイル形式や保存設定を確認してください。";
+        `再生準備に失敗しました：${error.message || "設定を確認してください。"}`;
       preview.appendChild(errorMessage);
-    });
-
-    preview.appendChild(player);
-
-    showModal("videoModal");
+    }
   }
 
-  /* =====================================
-     ページ・カテゴリー・検索
-  ===================================== */
+  /* ページ・カテゴリー・検索 */
 
   function setPage(page) {
     currentPage = page;
@@ -368,16 +352,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const activeButton = document.querySelector(
       `.side-link[data-page="${page}"]`
     );
-
     if (activeButton) activeButton.classList.add("active");
-
     renderVideos();
   }
 
   function setCategory(category) {
     currentCategory = category;
     currentPage = "home";
-
     sectionTitle.textContent =
       category === "すべて"
         ? "おすすめの動画"
@@ -413,26 +394,19 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.querySelectorAll("[data-page]").forEach((button) => {
-    button.addEventListener("click", () => {
-      setPage(button.dataset.page);
-    });
+    button.addEventListener("click", () => setPage(button.dataset.page));
   });
 
   document.querySelectorAll("[data-category]").forEach((button) => {
-    button.addEventListener("click", () => {
-      setCategory(button.dataset.category);
-    });
+    button.addEventListener("click", () => setCategory(button.dataset.category));
   });
 
   searchButton.addEventListener("click", searchVideos);
-
   searchInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") searchVideos();
   });
 
-  /* =====================================
-     モーダル
-  ===================================== */
+  /* モーダル */
 
   document.getElementById("loginOpenButton")
     .addEventListener("click", () => showModal("loginModal"));
@@ -441,29 +415,22 @@ document.addEventListener("DOMContentLoaded", () => {
     .addEventListener("click", () => showModal("uploadModal"));
 
   document.querySelectorAll("[data-close]").forEach((button) => {
-    button.addEventListener("click", () => {
-      closeModal(button.dataset.close);
-    });
+    button.addEventListener("click", () => closeModal(button.dataset.close));
   });
 
   modalIds.forEach((id) => {
     const modal = document.getElementById(id);
     if (!modal) return;
-
     modal.addEventListener("click", (event) => {
       if (event.target === modal) closeModal(id);
     });
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      modalIds.forEach(closeModal);
-    }
+    if (event.key === "Escape") modalIds.forEach(closeModal);
   });
 
-  /* =====================================
-     認証
-  ===================================== */
+  /* 認証 */
 
   document.querySelectorAll("[data-auth-mode]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -476,9 +443,7 @@ document.addEventListener("DOMContentLoaded", () => {
       window.VisionAuth?.submit(event);
     });
 
-  /* =====================================
-     動画投稿申請
-  ===================================== */
+  /* 動画投稿申請 */
 
   const uploadForm = document.getElementById("uploadForm");
   const uploadMessage = document.getElementById("uploadMessage");
@@ -497,10 +462,8 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const {
-      data: sessionData,
-      error: sessionError
-    } = await client.auth.getSession();
+    const { data: sessionData, error: sessionError } =
+      await client.auth.getSession();
 
     if (sessionError || !sessionData.session) {
       setUploadMessage("投稿にはログインが必要です。", true);
@@ -579,7 +542,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
       if (storageError) throw storageError;
-
       uploadedPath = storagePath;
 
       setUploadMessage("申請情報を保存しています...");
@@ -605,37 +567,29 @@ document.addEventListener("DOMContentLoaded", () => {
       setUploadMessage(
         "申請が完了しました。審査が終わるまで公開されません。"
       );
-
       showToast("動画の投稿申請を受け付けました。");
-
       uploadForm.reset();
       window.VisionShorts?.resetDuration?.();
 
       setTimeout(() => closeModal("uploadModal"), 1800);
-
     } catch (error) {
       console.error("投稿申請エラー:", error);
 
       if (uploadedPath) {
-        await client.storage
-          .from("video-files")
-          .remove([uploadedPath]);
+        await client.storage.from("video-files").remove([uploadedPath]);
       }
 
       setUploadMessage(
         `申請に失敗しました：${error.message || "設定を確認してください。"}`,
         true
       );
-
     } finally {
       uploadButton.disabled = false;
       uploadButton.textContent = "審査を申請する";
     }
   });
 
-  /* =====================================
-     管理者審査
-  ===================================== */
+  /* 管理者審査 */
 
   const adminModal = document.getElementById("adminModal");
 
@@ -644,7 +598,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const style = document.createElement("style");
     style.id = "adminDynamicStyles";
-
     style.textContent = `
       #adminModal .admin-panel-content {
         width: min(900px, 94vw);
@@ -706,7 +659,6 @@ document.addEventListener("DOMContentLoaded", () => {
         cursor: pointer;
       }
     `;
-
     document.head.appendChild(style);
   }
 
@@ -745,22 +697,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
     close.addEventListener("click", () => closeModal("adminModal"));
     refresh.addEventListener("click", loadAdminSubmissions);
-
     panel.append(heading, refresh, close, message, list);
 
     return { message, list, refresh };
   }
 
   addAdminStyles();
-
   const adminElements = prepareAdminModal();
 
   function setAdminMessage(message, isError = false) {
     if (!adminElements) return;
-
     adminElements.message.textContent = message;
-    adminElements.message.style.color =
-      isError ? "#ff8585" : "";
+    adminElements.message.style.color = isError ? "#ff8585" : "";
   }
 
   function updateAdminButton(user) {
@@ -772,7 +720,6 @@ document.addEventListener("DOMContentLoaded", () => {
         adminButton.id = "adminOpenButton";
         adminButton.type = "button";
         adminButton.textContent = "管理者審査";
-
         adminButton.addEventListener("click", () => {
           showModal("adminModal");
           loadAdminSubmissions();
@@ -780,7 +727,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const header = document.querySelector(".header-actions");
-
       if (header && !header.contains(adminButton)) {
         header.appendChild(adminButton);
       }
@@ -851,8 +797,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      const confirmed = window.confirm("この審査結果を保存しますか？");
-      if (!confirmed) return;
+      if (!window.confirm("この審査結果を保存しますか？")) return;
 
       buttons.forEach((button) => {
         button.disabled = true;
@@ -876,15 +821,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (statusValue === "approved") {
           await loadPublicVideos();
         }
-
       } catch (error) {
         console.error("審査エラー:", error);
-
         setAdminMessage(
           `保存できませんでした：${error.message || "不明なエラー"}`,
           true
         );
-
         buttons.forEach((button) => {
           button.disabled = false;
         });
@@ -896,9 +838,7 @@ document.addEventListener("DOMContentLoaded", () => {
     reject.addEventListener("click", () => review("rejected"));
 
     actions.append(approve, revision, reject);
-
     card.append(title, details, description, player, note, actions);
-
     return card;
   }
 
@@ -908,28 +848,22 @@ document.addEventListener("DOMContentLoaded", () => {
     adminLoading = true;
     adminElements.list.replaceChildren();
     adminElements.refresh.disabled = true;
-
     setAdminMessage("審査待ち動画を取得しています...");
 
     try {
-      const {
-        data: sessionData,
-        error: sessionError
-      } = await client.auth.getSession();
+      const { data: sessionData, error: sessionError } =
+        await client.auth.getSession();
 
       if (sessionError) throw sessionError;
 
       const user = sessionData.session?.user;
-
       if (!user || user.app_metadata?.role !== "admin") {
         throw new Error("管理者としてログインしていません。");
       }
 
       const { data, error } = await client
         .from("video_submissions")
-        .select(
-          "id,title,description,category,video_type,storage_path,rights_owner,created_at,status"
-        )
+        .select("id,title,description,category,video_type,storage_path,rights_owner,created_at,status")
         .in("status", ["pending", "revision_requested"])
         .order("created_at", { ascending: true });
 
@@ -960,15 +894,12 @@ document.addEventListener("DOMContentLoaded", () => {
           createAdminCard(submission, videoUrl)
         );
       }
-
     } catch (error) {
       console.error("審査一覧エラー:", error);
-
       setAdminMessage(
         `取得できませんでした：${error.message || "不明なエラー"}`,
         true
       );
-
     } finally {
       adminLoading = false;
       adminElements.refresh.disabled = false;
@@ -982,7 +913,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const { data, error } = await client.auth.getSession();
-
     if (error) {
       updateAdminButton(null);
       return;
@@ -997,9 +927,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  /* =====================================
-     初期化
-  ===================================== */
+  /* 初期化 */
 
   refreshAdminButton();
   loadPublicVideos();
